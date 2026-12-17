@@ -9,17 +9,17 @@ codeFont = "'Geist Mono':https://fonts.googleapis.com/css2?family=Geist+Mono:wgh
 baseFontSize = 14
 baseFontWeight = 400
 codeFontSize = "13px"
-headingFontSizes = ["28px", "20px", "16px", "15px", "14px", "12px"]
+headingFontSizes = ["24px", "18px", "15px", "14px", "13px", "12px"]
 headingFontWeights = [650, 600, 600, 600, 500, 500]
-metricValueFontSize = "1.85rem"
+metricValueFontSize = "1.45rem"
 metricValueFontWeight = 650
 baseRadius = "0.75rem"
 buttonRadius = "0.6rem"
 showWidgetBorder = true
 showSidebarBorder = true
 linkUnderline = false
-paddingTop = "1rem"
-paddingBottom = "3rem"
+paddingTop = "0.75rem"
+paddingBottom = "2rem"
 
 [theme.sidebar]
 paddingTop = "1rem"
