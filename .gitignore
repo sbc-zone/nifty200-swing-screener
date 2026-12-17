@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# Local caches & heavy weekly backup zips (quick_fetch_bundle.pkl.gz IS tracked for fast remote startup)
+data/ohlcv_cache/
+data/backups/
+
+# Secrets & OS files
+.streamlit/secrets.toml
+.DS_Store
+Thumbs.db
+*.log
