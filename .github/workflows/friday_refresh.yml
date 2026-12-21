@@ -31,7 +31,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/quick_fetch_bundle.pkl.gz data/nifty200_constituents.csv data/last_refresh.json reports/
+          git add data/quick_fetch_bundle.pkl.gz data/nifty200_constituents.csv data/last_refresh.json data/news_briefs.json reports/
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else

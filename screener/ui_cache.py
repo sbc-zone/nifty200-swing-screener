@@ -12,6 +12,7 @@ from screener.backup import create_snapshot_backup, load_quick_bundle
 from screener.config import BacktestConfig, CACHE_DIR, StrategyConfig
 from screener.data_loader import BENCHMARK_SYMBOL, download_and_cache_ohlcv, resample_to_weekly
 from screener.market_context import compute_market_context
+from screener.news import fetch_stock_news_brief, load_news_cache
 from screener.scanner import ScanOutput, run_weekly_scan
 from screener.strategies import compute_weekly_features
 from screener.universe import fetch_nifty200_constituents
@@ -64,7 +65,26 @@ def refresh_live_data(years: int = 7) -> int:
     precompute_nifty200_features.clear()
     run_cached_scan.clear()
     run_cached_backtest.clear()
+    get_cached_news_brief.clear()
     return len(ohlcv)
+
+
+@st.cache_data(ttl="6h", show_spinner=False)
+def get_cached_news_brief(symbol: str, company_name: str = "", allow_live: bool = True) -> dict:
+    """Return cached news brief from data/news_briefs.json, fetching live if missing."""
+    saved = load_news_cache()
+    if symbol in saved and saved[symbol].get("items"):
+        return saved[symbol]
+    if allow_live:
+        return fetch_stock_news_brief(symbol=symbol, company_name=company_name, max_items=3)
+    return {
+        "symbol": symbol,
+        "company": company_name or symbol,
+        "updated_at": "",
+        "top_tags": ["General"],
+        "summary": f"No cached news brief for {symbol} yet.",
+        "items": [],
+    }
 
 
 @st.cache_data(ttl="6h", show_spinner="Preparing Nifty 200 indicators...")

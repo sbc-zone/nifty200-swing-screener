@@ -10,6 +10,7 @@ from screener.backup import create_snapshot_backup, restore_latest_backup
 from screener.chartink_export import build_chartink_query, export_chartink_markdown
 from screener.config import BacktestConfig, REPORTS_DIR
 from screener.data_loader import download_and_cache_ohlcv
+from screener.news import fetch_stock_news_brief, save_news_cache
 from screener.reports import write_backtest_html, write_backtest_markdown, write_scan_reports
 from screener.scanner import run_weekly_scan
 from screener.universe import fetch_nifty200_constituents
@@ -168,6 +169,14 @@ def cmd_friday_refresh(args: argparse.Namespace) -> None:
         f"Weekend scan ({scan_out.scan_week.strftime('%Y-%m-%d')}): "
         f"{len(scan_out.v2_candidates)} picks | Saved to {md_path.name} & {csv_path.name}"
     )
+
+    if not args.offline_backup_only and not scan_out.v2_candidates.empty:
+        comp_map = dict(zip(constituents["symbol"], constituents["company"]))
+        briefs = {}
+        for sym in scan_out.v2_candidates["Symbol"].tolist()[:8]:
+            briefs[sym] = fetch_stock_news_brief(sym, company_name=comp_map.get(sym, sym), max_items=3)
+        news_path = save_news_cache(briefs)
+        print(f"Saved critical news briefs for {len(briefs)} picks to {news_path}")
 
 
 def cmd_restore_backup(args: argparse.Namespace) -> None:

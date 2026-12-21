@@ -10,12 +10,44 @@ from screener.chartink_export import build_chartink_query
 from screener.config import StrategyConfig
 from screener.ui_cache import (
     build_stock_weekly_chart_df,
+    get_cached_news_brief,
     load_constituents,
     load_local_ohlcv,
     refresh_live_data,
     run_cached_backtest,
     run_cached_scan,
 )
+
+TAG_BADGE_COLOR = {
+    "Regulatory / FDA": "orange",
+    "Earnings / Results": "blue",
+    "Deal / Order / M&A": "green",
+    "Brokerage / Rating": "violet",
+    "Price / Volume Move": "primary",
+    "General": "gray",
+}
+
+
+def _render_news_brief(symbol: str, company_name: str) -> None:
+    """Render a compact, mobile-friendly critical news brief for one shortlisted stock."""
+    brief = get_cached_news_brief(symbol, company_name=company_name, allow_live=True)
+    tags_md = " ".join(
+        f":{TAG_BADGE_COLOR.get(tag, 'gray')}-badge[{tag}]" for tag in brief.get("top_tags", ["General"])[:3]
+    )
+    st.markdown(f"**{symbol}** {tags_md}")
+    st.caption(brief.get("summary", ""))
+    items = brief.get("items", [])
+    if items:
+        bullets = []
+        for it in items:
+            tag = it.get("tag", "General")
+            title = it.get("title", "")
+            source = it.get("source", "News")
+            age = it.get("age", "Recent")
+            link = it.get("link", "")
+            headline_md = f"[{title}]({link})" if link else title
+            bullets.append(f"- **{tag}:** {headline_md} — *{source}, {age}*")
+        st.markdown("\n".join(bullets))
 
 
 @st.dialog("Stock setup", width="large", position="right")
@@ -199,18 +231,12 @@ with st.grid(3, min_column_width=160, gap="small"):
 
 # This week's watchlist (key columns first for mobile)
 picks = scan_out.v2_candidates.copy()
+constituents = load_constituents()
+sector_map = dict(zip(constituents["symbol"], constituents["industry"]))
+company_map = dict(zip(constituents["symbol"], constituents["company"]))
+
 with st.container(border=True):
-    with st.container(horizontal=True, vertical_alignment="center"):
-        st.subheader("This week's picks")
-        if not picks.empty:
-            st.download_button(
-                "CSV",
-                data=picks.to_csv(index=False).encode("utf-8"),
-                file_name=f"nifty200_picks_{scan_out.scan_week.strftime('%Y-%m-%d')}.csv",
-                mime="text/csv",
-                icon=":material/download:",
-                key="scanner_download_csv",
-            )
+    st.subheader("This week's picks")
 
     if picks.empty:
         st.info(
@@ -251,15 +277,32 @@ with st.container(border=True):
             alt="Ranked Nifty 200 weekly swing picks for the latest completed week",
         )
 
+        st.download_button(
+            "Export picks CSV",
+            data=picks.to_csv(index=False).encode("utf-8"),
+            file_name=f"nifty200_picks_{scan_out.scan_week.strftime('%Y-%m-%d')}.csv",
+            mime="text/csv",
+            icon=":material/download:",
+            key="scanner_download_csv",
+        )
+
         click_state = st.session_state.get("scanner_inspect_btn")
         if click_state is not None:
             row_idx = int(click_state["row"])
             if 0 <= row_idx < len(picks):
                 _stock_drawer(picks.iloc[row_idx].to_dict(), include_partial_week=bool(include_partial))
 
+# Critical news brief for this week's shortlisted picks
+if not picks.empty:
+    with st.container(border=True):
+        st.subheader("Critical news brief")
+        st.caption("Recent 14-day catalysts (FDA/regulatory, earnings, deals, ratings) for shortlisted picks.")
+        for idx_n, sym_n in enumerate(picks["Symbol"].tolist()[:5]):
+            if idx_n > 0:
+                st.divider()
+            _render_news_brief(sym_n, company_map.get(sym_n, sym_n))
+
 # Active open swing positions (key numbers first for mobile)
-constituents = load_constituents()
-sector_map = dict(zip(constituents["symbol"], constituents["industry"]))
 bt_recent = run_cached_backtest(
     years=2,
     capital=float(st.session_state.capital_inr),
